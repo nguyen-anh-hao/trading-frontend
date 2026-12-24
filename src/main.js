@@ -16,7 +16,7 @@ const tbody = document.querySelector('#priceboard tbody');
 const chartTitleEl = document.getElementById('chart-title');
 
 const prevLast = new Map();
-const candleCache = new Map(); // symbol -> normalized, ascending 1m bars
+const candleCache = new Map();
 const historyLoaded = new Set();
 const historyPending = new Set();
 
@@ -71,7 +71,6 @@ function renderRow(symbol, ticker) {
   row.querySelector('.spread').textContent = spread;
 }
 
-// ---- Chart (TradingView Lightweight Charts) ----
 const chartEl = document.getElementById('chart');
 const chart = createChart(chartEl, {
   width: chartEl.clientWidth,
@@ -82,7 +81,6 @@ const chart = createChart(chartEl, {
     timeVisible: true,
     secondsVisible: false,
     rightOffset: 2,
-    // Keep the viewport pinned to the newest bar as live candles arrive.
     shiftVisibleRangeOnNewBar: true,
   },
 });
@@ -98,14 +96,13 @@ const candleSeries = chart.addCandlestickSeries({
 let currentSymbol = SYMBOLS[0];
 let lastRenderedTime = 0;
 
-// Epoch timestamps can arrive in seconds (candles) or nanoseconds (trades).
 function epochSeconds(value) {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return 0;
-  if (n > 1e17) return Math.floor(n / 1e9); // nanoseconds
-  if (n > 1e14) return Math.floor(n / 1e6); // microseconds
-  if (n > 1e12) return Math.floor(n / 1e3); // milliseconds
-  return Math.floor(n); // seconds
+  if (n > 1e17) return Math.floor(n / 1e9);
+  if (n > 1e14) return Math.floor(n / 1e6);
+  if (n > 1e12) return Math.floor(n / 1e3);
+  return Math.floor(n);
 }
 
 function toBar(c) {
@@ -119,10 +116,8 @@ function toBar(c) {
   return { time, open, high, low, close };
 }
 
-// Keeps a sorted, duplicate-free cache. A newer version of an existing bucket
-// replaces the old one (the in-progress candle is updated in place).
-// `replaceExisting=false` is used for HTTP history so a late history response
-// cannot overwrite newer live data for the current bucket.
+// Sorted, duplicate-free cache: a newer version of an existing bucket replaces the old one,
+// and `replaceExisting=false` (HTTP history) keeps stale history from overwriting live data.
 function storeBar(symbol, bar, replaceExisting = true) {
   const bars = candleCache.get(symbol) || [];
   let i = bars.length - 1;
@@ -220,7 +215,6 @@ function selectSymbol(symbol, row) {
   loadHistory(symbol);
 }
 
-// ---- WebSocket stream ----
 let ws = null;
 let reconnectDelay = 1000;
 let reconnectTimer = null;
@@ -298,7 +292,6 @@ function connectStream() {
   };
 }
 
-// Boot: render the board shell, then let the stream fill it.
 SYMBOLS.forEach((s) => renderRow(s, {}));
 selectSymbol(currentSymbol, tbody.querySelector('tr[data-symbol="AAPL"]'));
 connectStream();
